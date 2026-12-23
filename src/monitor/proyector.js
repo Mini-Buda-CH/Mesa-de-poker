@@ -44,7 +44,7 @@ function mesa(raiz, ctx) {
   raiz.querySelector('.ovalo').dataset.asientos = total > 6 ? 'muchos' : 'pocos';
   raiz.querySelector('.ovalo').dataset.variante = estado.config.variante;
 
-  pintar(region(raiz, 'info'), datos([...infoMesa(estado), `Sala ${esc(estado.codigo)}`]));
+  pintar(region(raiz, 'info'), datos([`Sala ${esc(estado.codigo)}`, ...infoMesa(estado)]));
   pintar(region(raiz, 'reloj'), relojNivel(estado, ctx.ahora));
   pintar(region(raiz, 'bote'), boteTexto(estado));
   pintar(region(raiz, 'tablero'), tablero(estado));

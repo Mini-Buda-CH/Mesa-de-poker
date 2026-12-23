@@ -6,16 +6,16 @@ import { silenciado } from '../comun/sonido.js';
 import { montarAnfitrion } from './anfitrion.js';
 import { montarProyector } from './proyector.js';
 
-// Textos de cada ajuste de la mesa
+// Textos de cada ajuste de la mesa. El último dato dice si va en el bloque desplegable
 const AJUSTES = [
   ['variante', 'Variante', VARIANTES],
-  ['estructura', 'Apuestas', ESTRUCTURAS],
+  ['estructura', 'Apuestas', ESTRUCTURAS, true],
   ['formato', 'Formato', { torneo: 'Torneo', cash: 'Cash' }],
   ['stack', 'Fichas iniciales', null],
-  ['ciega', 'Ciegas iniciales', null],
-  ['nivel', 'Las ciegas suben cada', { 5: '5 min', 10: '10 min', 15: '15 min' }],
-  ['manos', 'Manos', { 20: '20', 50: '50', 0: 'Libre' }],
-  ['ante', 'Antes', { no: 'Sin antes', si: 'Ante de ciega grande' }],
+  ['ciega', 'Ciegas iniciales', null, true],
+  ['nivel', 'Las ciegas suben cada', { 5: '5 min', 10: '10 min', 15: '15 min' }, true],
+  ['manos', 'Manos', { 20: '20', 50: '50', 0: 'Libre' }, true],
+  ['ante', 'Antes', { no: 'Sin antes', si: 'Ante de ciega grande' }, true],
 ];
 
 export function botonSonido() {
@@ -32,9 +32,9 @@ function textoOpcion(clave, valor, textos) {
   return textos ? textos[valor] : fichas(valor);
 }
 
-function ajustes(config) {
-  const visibles = AJUSTES.filter(([clave]) => {
-    return !(clave === 'nivel' && config.formato !== 'torneo') && !(clave === 'manos' && config.formato !== 'cash');
+function ajustes(config, plegados) {
+  const visibles = AJUSTES.filter(([clave, , , plegado = false]) => {
+    return plegado === plegados && !(clave === 'nivel' && config.formato !== 'torneo') && !(clave === 'manos' && config.formato !== 'cash');
   });
 
   const grupos = visibles.map(([clave, titulo, textos]) => {
@@ -46,7 +46,7 @@ function ajustes(config) {
 
     return `
       <div class="ajuste">
-        <p class="etiqueta">${titulo}</p>
+        <h2 class="subtitulo">${titulo}</h2>
         <div class="grupo" role="group" aria-label="${titulo}">${botones.join('')}</div>
       </div>
     `;
@@ -72,7 +72,7 @@ export function listaJugadores(estado) {
 function lobby(raiz, ctx) {
   const { estado } = ctx;
   const faltan = MIN_JUGADORES - estado.jugadores.length;
-  const texto = faltan > 0 ? 'Esperando jugadores' : 'Iniciar partida';
+  const texto = faltan > 0 ? `Faltan ${faltan} jugador${faltan === 1 ? '' : 'es'}` : 'Iniciar partida';
 
   esqueleto(raiz, 'monitor-lobby', `
     <main class="monitor lobby">
@@ -87,12 +87,15 @@ function lobby(raiz, ctx) {
           <div class="qr" data-region="qr"></div>
           <p class="clave" data-region="clave"></p>
         </div>
-        <h2 class="subtitulo" data-region="titulo-jugadores"></h2>
-        <div data-region="jugadores"></div>
       </section>
       <section class="lobby-panel">
-        <h2 class="subtitulo">La mesa</h2>
+        <h2 class="subtitulo" data-region="titulo-jugadores"></h2>
+        <div data-region="jugadores"></div>
         <div data-region="ajustes"></div>
+        <details class="mas-ajustes">
+          <summary>Apuestas, ciegas, duración y antes</summary>
+          <div data-region="mas-ajustes"></div>
+        </details>
         <div class="acciones" data-region="iniciar"></div>
       </section>
     </main>
@@ -103,8 +106,9 @@ function lobby(raiz, ctx) {
   pintar(region(raiz, 'clave'), `<span>${esc(estado.codigo)}</span><small>${esc(ctx.urlUnirse)}</small>`);
   pintar(region(raiz, 'titulo-jugadores'), `Jugadores (${estado.jugadores.length}/${MAX_JUGADORES})`);
   pintar(region(raiz, 'jugadores'), listaJugadores(estado));
-  pintar(region(raiz, 'ajustes'), ajustes(estado.config));
-  pintar(region(raiz, 'iniciar'), `<button class="fantasma grande" data-accion="abrirProyector" title="Abrir el proyector en otra ventana">${icono('proyector')}Proyector</button><button class="primario grande" data-accion="iniciar" ${faltan > 0 ? 'disabled' : ''}>${texto}</button>`);
+  pintar(region(raiz, 'ajustes'), ajustes(estado.config, false));
+  pintar(region(raiz, 'mas-ajustes'), ajustes(estado.config, true));
+  pintar(region(raiz, 'iniciar'), `<button class="fantasma grande proyector" data-accion="abrirProyector" title="Abrir el proyector en otra ventana">${icono('proyector')}Proyector</button><button class="primario grande" data-accion="iniciar" ${faltan > 0 ? 'disabled' : ''}>${texto}</button>`);
 }
 
 // Proyector mientras se unen los jugadores
@@ -116,7 +120,6 @@ function proyectar(raiz, ctx) {
       <header class="marca">
         ${logo()}
         <p class="marca-nombre">Póker</p>
-        <p class="marca-sala datos" data-region="mesa"></p>
       </header>
       <div class="qr" data-region="qr"></div>
       <section class="proyectar-texto">
@@ -129,9 +132,8 @@ function proyectar(raiz, ctx) {
     </main>
   `);
 
-  pintar(region(raiz, 'mesa'), `<span>${VARIANTES[estado.config.variante]}</span><span>${ESTRUCTURAS[estado.config.estructura]}</span>`);
   pintar(region(raiz, 'qr'), ctx.qr);
-  pintar(region(raiz, 'jugadores'), estado.jugadores.length > 0 ? listaJugadores(estado) : '');
+  pintar(region(raiz, 'jugadores'), listaJugadores(estado));
 }
 
 export function montarMonitor(raiz, ctx) {

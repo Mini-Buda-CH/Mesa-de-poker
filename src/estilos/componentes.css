@@ -142,6 +142,11 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* "Sala" y la clave más ancha caben sin partir la clave */
+.perfil .titulo {
+  font-size: clamp(48px, 7vw, 72px);
+}
+
 .inicio .logo {
   width: 72px;
   height: 72px;
@@ -188,6 +193,10 @@ input {
   letter-spacing: 0.12em;
 }
 
+input::placeholder {
+  color: var(--color-apagado);
+}
+
 /* Separa unirse de crear: son dos caminos distintos */
 .acciones .unirse {
   margin-top: var(--espacio-4);
@@ -226,7 +235,6 @@ input {
   gap: var(--espacio-2);
   margin-top: var(--espacio-2);
 }
-
 
 .monitor {
   width: min(100% - 2 * var(--espacio-5), var(--ancho-max));
@@ -275,12 +283,6 @@ input {
   height: 72px;
 }
 
-/* La lista crece por dentro para que los botones queden siempre a la vista */
-.lobby-sala [data-region='jugadores'] {
-  max-height: clamp(104px, 100dvh - 600px, 40dvh);
-  overflow-y: auto;
-}
-
 .qr svg {
   width: min(320px, 100%);
   height: auto;
@@ -308,7 +310,7 @@ input {
 .lobby-panel {
   align-self: start;
   display: grid;
-  gap: var(--espacio-5);
+  gap: var(--espacio-4);
   align-content: start;
   padding: var(--espacio-6);
   background: var(--degradado-morado);
@@ -391,7 +393,6 @@ input {
 }
 
 /* Monitor durante la partida */
-
 
 .tarjeta {
   display: grid;
